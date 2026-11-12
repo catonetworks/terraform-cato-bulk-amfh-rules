@@ -57,6 +57,17 @@ locals {
   }
 }
 
+# Fail fast if the JSON export has 0 rules - guards against a truncated or
+# wrong-tenant export silently destroying the live policy.
+resource "terraform_data" "guard_empty_policy" {
+  lifecycle {
+    precondition {
+      condition     = var.allow_empty_policy || length(local.rules_data_raw) > 0
+      error_message = "Policy JSON contains 0 rules. If intentional (greenfield/teardown), set allow_empty_policy = true. A truncated or wrong-tenant export would otherwise destroy the entire live policy."
+    }
+  }
+}
+
 # Optional account-level policy toggle (Anti-Malware File Hash ships disabled on new
 # tenants - without enabling it, published rules have no effect).
 resource "cato_anti_malware_file_hash_policy" "policy" {
