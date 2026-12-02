@@ -5,7 +5,7 @@
 > availability). Ensure your configuration resolves provider `2.0.0` or newer.
 
 
-This module allows you to bulk import Anti-Malware File Hash (AMFH) rules and sections from a JSON configuration file, and define the order of those rules and sections within the Cato policy. The Anti-Malware File Hash policy is a flat policy - no sub-policies exist for this type. `cato_bulk_amfh_move_rule` applies ordering and republishes the policy on every apply.
+This module allows you to bulk import Anti-Malware File Hash (AMFH) rules and sections from a JSON configuration file, and define the order of those rules and sections within the Cato policy. The Anti-Malware File Hash policy is a flat policy - no sub-policies exist for this type. `cato_bulk_anti_malware_file_hash_move_rule` applies ordering and republishes the policy on every apply.
 
 ## Usage
 
@@ -48,7 +48,7 @@ The JSON file should contain a nested structure with the following key component
 
 ### How Rule Ordering Works
 
-`cato_bulk_amfh_move_rule.all_amfh_rules` orders sections (by `section_index`) and rules (by `index_in_section`) and republishes the policy on every apply - without it, applies never go live. Rows in `rules_in_sections` with `section_name: ""` have no managed section to order within, so they're excluded from the move resource and surfaced via the `unordered_rules` output instead; their order is creation order only.
+`cato_bulk_anti_malware_file_hash_move_rule.all_amfh_rules` orders sections (by `section_index`) and rules (by `index_in_section`) and republishes the policy on every apply - without it, applies never go live. Rows in `rules_in_sections` with `section_name: ""` have no managed section to order within, so they're excluded from the move resource and surfaced via the `unordered_rules` output instead; their order is creation order only.
 
 ### Parameters
 
@@ -133,7 +133,7 @@ import {
   id = "anti_malware_file_hash"
 }
 
-# cato_bulk_amfh_move_rule.all_amfh_rules is plan-time ordering/publish
+# cato_bulk_anti_malware_file_hash_move_rule.all_amfh_rules is plan-time ordering/publish
 # orchestration — it has no live object of its own (no ImportState in the
 # provider), so it is never imported; it's created fresh on the first apply
 # after the resources above are adopted.
@@ -147,7 +147,7 @@ Preview the adoption before anything touches state:
 terraform plan
 ```
 
-Expect `N to import, 1 to add, 0 to change, 0 to destroy`. The "1 to add" is expected - it's `cato_bulk_amfh_move_rule.all_amfh_rules`, which **cannot be imported** and is always created fresh on the first apply after an import (a harmless no-op republish, since content already matches the live policy). Any *other* "to change" on an imported section/rule means the JSON export is stale relative to the live policy - **re-export** (`catocli export amfh_rules --json-filename all_amfh_rules_and_sections.json`) and regenerate the locals above, rather than letting `terraform apply` overwrite the live policy with stale config.
+Expect `N to import, 1 to add, 0 to change, 0 to destroy`. The "1 to add" is expected - it's `cato_bulk_anti_malware_file_hash_move_rule.all_amfh_rules`, which **cannot be imported** and is always created fresh on the first apply after an import (a harmless no-op republish, since content already matches the live policy). Any *other* "to change" on an imported section/rule means the JSON export is stale relative to the live policy - **re-export** (`catocli export amfh_rules --json-filename all_amfh_rules_and_sections.json`) and regenerate the locals above, rather than letting `terraform apply` overwrite the live policy with stale config.
 
 Once the plan is clean, adopt the resources into state:
 
@@ -301,7 +301,7 @@ No modules.
 | [cato_anti_malware_file_hash_policy.policy](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/anti_malware_file_hash_policy) | resource |
 | [cato_anti_malware_file_hash_rule.rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/anti_malware_file_hash_rule) | resource |
 | [cato_anti_malware_file_hash_section.sections](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/anti_malware_file_hash_section) | resource |
-| [cato_bulk_amfh_move_rule.all_amfh_rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/bulk_amfh_move_rule) | resource |
+| [cato_bulk_anti_malware_file_hash_move_rule.all_amfh_rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/bulk_amfh_move_rule) | resource |
 | [terraform_data.guard_empty_policy](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 
 ## Inputs

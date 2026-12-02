@@ -3,7 +3,7 @@
 # Bulk-manages the Cato Anti-Malware File Hash (antiMalwareFileHash) policy from one JSON
 # export produced by `catocli export amfh_rules`:
 #   sections[] / rules[] / rules_in_sections[] - flat policy, no sub-policies.
-# cato_bulk_amfh_move_rule applies ordering and republishes.
+# cato_bulk_anti_malware_file_hash_move_rule applies ordering and republishes.
 # Rule fields: action (BLOCK|BYPASS), expirationDate, fileName, sha256.
 
 locals {
@@ -104,7 +104,7 @@ resource "cato_anti_malware_file_hash_rule" "rules" {
 }
 
 # Ordering + republish on changes.
-resource "cato_bulk_amfh_move_rule" "all_amfh_rules" {
+resource "cato_bulk_anti_malware_file_hash_move_rule" "all_amfh_rules" {
   depends_on = [cato_anti_malware_file_hash_section.sections, cato_anti_malware_file_hash_rule.rules]
 
   section_data = local.move_section_data
