@@ -279,15 +279,15 @@ These example outputs demonstrate various practical applications:
 ## Requirements
 
 | Name | Version |
-|------|---------|
+| ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.5.0 |
-| <a name="requirement_cato"></a> [cato](#requirement\_cato) | >= 2.0.0 |
+| <a name="requirement_cato"></a> [cato](#requirement\_cato) | >= 2.0.1 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_cato"></a> [cato](#provider\_cato) | >= 2.0.0 |
+| ---- | ------- |
+| <a name="provider_cato"></a> [cato](#provider\_cato) | 2.1.0 |
 | <a name="provider_terraform"></a> [terraform](#provider\_terraform) | n/a |
 
 ## Modules
@@ -297,27 +297,29 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [cato_anti_malware_file_hash_policy.policy](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/anti_malware_file_hash_policy) | resource |
 | [cato_anti_malware_file_hash_rule.rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/anti_malware_file_hash_rule) | resource |
 | [cato_anti_malware_file_hash_section.sections](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/anti_malware_file_hash_section) | resource |
-| [cato_bulk_anti_malware_file_hash_move_rule.all_amfh_rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/bulk_amfh_move_rule) | resource |
+| [cato_bulk_anti_malware_file_hash_move_rule.all_amfh_rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/bulk_anti_malware_file_hash_move_rule) | resource |
 | [terraform_data.guard_empty_policy](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_allow_empty_policy"></a> [allow\_empty\_policy](#input\_allow\_empty\_policy) | Safety guard: fail planning when the policy JSON contains 0 rules unless explicitly allowed. Protects against a truncated or wrong-tenant export destroying the live policy. Set true only for intentional greenfield/teardown. | `bool` | `false` | no |
 | <a name="input_amfh_rules_json_file_path"></a> [amfh\_rules\_json\_file\_path](#input\_amfh\_rules\_json\_file\_path) | Path to the Anti-Malware File Hash JSON export produced by `catocli export amfh_rules` (data.policy.antiMalwareFileHash.policy root). | `string` | n/a | yes |
+| <a name="input_import_from_ids"></a> [import\_from\_ids](#input\_import\_from\_ids) | Brownfield adoption toggle. When true, this module's sections, rules,<br/>sub-policies, and sub-rules are IMPORTED from their existing Cato ids (read<br/>from the same rules JSON export this module already parses) instead of being<br/>created -- adopting a tenant that already contains these objects. When false<br/>(default) the module creates them normally. Requires Terraform >= 1.16.0<br/>(import blocks inside modules). | `bool` | `false` | no |
 | <a name="input_policy_enabled"></a> [policy\_enabled](#input\_policy\_enabled) | Manage the account-level Anti-Malware File Hash policy toggle. null leaves the toggle unmanaged; true/false manages it via cato\_anti\_malware\_file\_hash\_policy. | `bool` | `null` | no |
+| <a name="input_section_id_to_start_after"></a> [section\_id\_to\_start\_after](#input\_section\_id\_to\_start\_after) | ID of the section after which to start adding this policy's rules/sections. Accepted for interface parity across the catonetworks/bulk-* modules; NOT yet honored for this family -- the provider's move-rule resource for this policy type has no section\_to\_start\_after\_id attribute. Reserved for when the provider adds it. | `string` | `null` | no |
 
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_deployment_summary"></a> [deployment\_summary](#output\_deployment\_summary) | Counts of managed Anti-Malware File Hash objects. |
 | <a name="output_rule_ids"></a> [rule\_ids](#output\_rule\_ids) | Map of rule name to rule id. |
 | <a name="output_section_ids"></a> [section\_ids](#output\_section\_ids) | Map of section name to section id. |
-| <a name="output_unordered_rules"></a> [unordered\_rules](#output\_unordered\_rules) | rules\_in\_sections rows excluded from cato\_bulk\_amfh\_move\_rule (no managed section to order within). |
+| <a name="output_unordered_rules"></a> [unordered\_rules](#output\_unordered\_rules) | rules\_in\_sections rows excluded from cato\_bulk\_anti\_malware\_file\_hash\_move\_rule (no managed section to order within). |
 <!-- END_TF_DOCS -->

@@ -14,9 +14,34 @@ locals {
   rules_data_raw         = try(local.amfh.rules, [])
   rules_in_sections_data = try(local.amfh.rules_in_sections, [])
 
-  sections_data = {
+  _sections_base = {
     for s in local.sections_data_raw : s.section_name => s
   }
+
+  # Section reconciliation: a main-policy rule with section_name "" must still land
+  # in a real section (the published cato_bulk_*_move_rule looks "" up as a section
+  # name and fails "section '' not found"). Resolve rules_in_sections.section_name
+  # -> rule.section.name -> a synthesized default section (materialized only when used).
+  _default_section_name = "Default Section"
+  _rule_section_by_name = {
+    for rw in local.rules_data_raw : rw.rule.name => trimspace(try(rw.rule.section.name, ""))
+  }
+  _resolved_section_name = {
+    for row in local.rules_in_sections_data : row.rule_name => (
+      trimspace(try(row.section_name, "")) != "" ? trimspace(row.section_name) : (
+        try(local._rule_section_by_name[row.rule_name], "") != "" ? local._rule_section_by_name[row.rule_name] : local._default_section_name
+      )
+    )
+  }
+  _default_section_used = contains(values(local._resolved_section_name), local._default_section_name)
+  _max_section_index    = length(local.sections_data_raw) > 0 ? max([for s in local.sections_data_raw : tonumber(s.section_index)]...) : 0
+
+  sections_data = merge(
+    local._sections_base,
+    local._default_section_used && !contains(keys(local._sections_base), local._default_section_name) ? {
+      (local._default_section_name) = { section_name = local._default_section_name, section_index = local._max_section_index + 1 }
+    } : {}
+  )
 
   rules_by_name = {
     for rw in local.rules_data_raw : rw.rule.name => rw
@@ -32,9 +57,8 @@ locals {
     for row in local.rules_in_sections_data :
     row.rule_name => {
       index_in_section = row.index_in_section
-      section_name     = row.section_name
+      section_name     = local._resolved_section_name[row.rule_name]
     }
-    if row.section_name != "" && contains(keys(local.sections_data), row.section_name)
   }
 
   unordered_rules_data = [
@@ -109,4 +133,33 @@ resource "cato_bulk_anti_malware_file_hash_move_rule" "all_amfh_rules" {
 
   section_data = local.move_section_data
   rule_data    = local.move_rule_data
+
+  # Reserved: uncomment once the provider adds section_to_start_after_id to this move-rule resource.
+  # section_to_start_after_id = var.section_id_to_start_after != null ? var.section_id_to_start_after : null
+}
+
+# ───────────────────────────────────────────────────────────────────────────
+# Brownfield adoption — import_from_ids (Terraform >= 1.16; import blocks in a
+# module). When var.import_from_ids = true, adopt this family's existing objects
+# into state by their Cato id (read from the same export JSON parsed above)
+# instead of creating them. Each for_each mirrors the matching resource's
+# for_each key EXACTLY so the import targets line up; the id comes from the
+# export. When false (default) every for_each is {} -> no imports, normal create.
+# Sections with no section_id (default-only / placeholder) are skipped: nothing
+# to import, so they are created. The move-rule + guard resources are synthetic
+# (no live object) and are never imported.
+# ───────────────────────────────────────────────────────────────────────────
+import {
+  for_each = var.import_from_ids ? {
+    for k, s in local.sections_data : k => s
+    if try(s.section_id, null) != null && try(s.section_id, "") != ""
+  } : {}
+  to = cato_anti_malware_file_hash_section.sections[each.key]
+  id = each.value.section_id
+}
+
+import {
+  for_each = var.import_from_ids ? local.rules_by_name : {}
+  to       = cato_anti_malware_file_hash_rule.rules[each.key]
+  id       = each.value.rule.id
 }
